@@ -1,351 +1,304 @@
-# PROJECT-SATU-SIMULASI
-Manual Book: Autonomous Robot Simulation (ROS 2 Jazzy)
-# 🤖 Autonomous Robot Simulation using ROS 2 Jazzy
+# 🤖 Simulasi Robot Otonom dengan ROS 2 Jazzy
 
-\<p align="center">   \<b>Autonomous Differential Drive Robot with Waypoint Navigation and Computer Vision\</b> \</p>
+<p align="center"><b>Robot Diferensial Otonom dengan Navigasi Waypoint dan Deteksi Objek Berbasis Visi</b></p>
 
-\<p align="center">   \<img src="media/simulation.png" width="750" alt="Autonomous Robot Simulation"> \</p>
+<p align="center">
+  <img src="docs/images/07-robot-antara-box.jpg" width="750" alt="Robot di arena simulasi Gazebo">
+</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/ROS_2-Jazzy-blue](https://img.shields.io/badge/ROS_2-Jazzy-blue)">   \<img src="[https://img.shields.io/badge/Ubuntu-24.04-orange](https://img.shields.io/badge/Ubuntu-24.04-orange)">   \<img src="[https://img.shields.io/badge/Gazebo-Sim-green](https://img.shields.io/badge/Gazebo-Sim-green)">   \<img src="[https://img.shields.io/badge/OpenCV-Computer_Vision-red](https://img.shields.io/badge/OpenCV-Computer_Vision-red)">   \<img src="[https://img.shields.io/badge/Robot-Differential_Drive-purple](https://img.shields.io/badge/Robot-Differential_Drive-purple)"> \</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/ROS_2-Jazzy-blue" alt="ROS 2 Jazzy">
+  <img src="https://img.shields.io/badge/Ubuntu-24.04-orange" alt="Ubuntu 24.04">
+  <img src="https://img.shields.io/badge/Gazebo-Sim-green" alt="Gazebo Sim">
+  <img src="https://img.shields.io/badge/OpenCV-Computer_Vision-red" alt="OpenCV">
+  <img src="https://img.shields.io/badge/Robot-Differential_Drive-purple" alt="Differential Drive">
+</p>
 
-## 📌 Overview
+## Ringkasan
 
-This project presents an autonomous differential drive robot simulation developed using **ROS 2 Jazzy**, **Gazebo Sim**, **RViz2**, and **OpenCV**.
+Proyek ini adalah simulasi **robot diferensial (differential drive)** yang dibangun dengan
+**ROS 2 Jazzy, Gazebo Sim, RViz2, dan OpenCV**. Robot bergerak **otonom** di arena lintasan mengikuti
+urutan *waypoint*, memakai kamera depan untuk menjaga posisi di tengah jalur, dan **mengambil foto otomatis
+(auto-capture)** saat melihat box sasaran berwarna **biru** dan **hijau**.
 
-The system integrates robot modeling, manual waypoint mapping, autonomous navigation, and computer vision-based object detection.
+Sistem menggabungkan empat bagian: pemodelan robot, perekaman waypoint manual, navigasi otonom,
+dan deteksi objek berbasis visi komputer.
 
-The robot operates in a simulated environment, follows predefined waypoints, detects colored objects, and automatically captures images of designated target objects.
+**Mata kuliah:** Robotika · **Tugas:** Project-1 · Politeknik Negeri Batam · Kelas Robotika Malam A
 
-The main objective is to develop and demonstrate an integrated autonomous robotic system within a virtual environment.
+## Author
+Your Name
 
----
+Autonomous Robotics | ROS 2 | Computer Vision | Robot Simulation
 
-## ✨ Key Features
+GitHub: https://github.com/arshsb0203-debug
 
-### 1. Robot Simulation
 
-- Differential drive robot model.
-- 3D robot visualization.
-- Simulated environment and track.
-- Gazebo Sim integration.
+## Fitur utama
 
-### 2. Waypoint Mapping
+**1. Simulasi robot** — model robot diferensial, visualisasi 3D, arena dan lintasan, terintegrasi dengan Gazebo Sim.
 
-- Manual robot control using keyboard teleoperation.
-- Automatic robot position recording.
-- Waypoint coordinate generation.
-- Waypoint configuration using YAML.
+**2. Pemetaan waypoint** — kemudi manual dengan keyboard, perekaman posisi robot otomatis, pembuatan koordinat waypoint,
+konfigurasi lewat YAML.
 
-### 3. Autonomous Navigation
+**3. Navigasi otonom** — pelacakan waypoint otomatis, estimasi pose robot, kontrol gerak roda diferensial,
+visualisasi rute terencana.
 
-- Automatic waypoint tracking.
-- Robot pose estimation.
-- Differential drive motion control.
-- Planned path visualization.
+**4. Computer vision** — sistem mengenali dua kategori objek:
 
-### 4. Computer Vision
+| Objek | Warna | Fungsi |
+|---|---|---|
+| **Box sasaran** | Biru dan hijau | Deteksi objek dan **auto-capture** foto |
+| **Bola panduan** | Merah dan hijau | Panduan visual dan pemusatan jalur robot (tidak di-capture) |
 
-The vision system recognizes two categories of objects:
+**5. Auto-capture objek** — saat box biru atau hijau terdeteksi, sistem menyimpan foto hasil *crop*
+ke folder `captures/` dengan nama `blue_block_*.jpg` dan `green_block_*.jpg`. Bola panduan tidak di-capture.
 
-| Object        | Color          | Function                                     |
-| ------------- | -------------- | -------------------------------------------- |
-| Target Blocks | Blue and Green | Object detection and automatic image capture |
-| Guide Balls   | Red and Green  | Visual guidance and robot path centering     |
+**6. Visualisasi RViz2** — model robot dan TF, posisi dan odometri, rute terencana, target waypoint aktif,
+penanda status waypoint, dan marker 3D bola panduan.
 
-### 5. Automatic Object Capture
+## ara kerja
 
-When a blue or green target block is detected, the system automatically captures and saves a cropped image.
+Robot membaca gambar dari kamera depan. Modul vision mendeteksi **bola merah/hijau** untuk menjaga robot di tengah lintasan
+dan **box biru/hijau** untuk di-capture. Modul navigasi lalu menggerakkan robot ke waypoint satu per satu.
 
-Captured images are stored in:
-
-```text
-captures/
-├── blue_block_*.jpg
-└── green_block_*.jpg
+```mermaid
+flowchart LR
+    G["Gazebo Sim<br/>(robot + arena)"] -->|"/camera/image_raw"| V["robot_vision<br/>(OpenCV)"]
+    G -->|"IMU, /clock"| N["robot_navigation<br/>(pose + waypoint + kemudi)"]
+    V -->|"koreksi tengah jalur"| N
+    V -->|"foto box"| C[("captures/")]
+    V -->|"/vision/image_debug<br/>/vision/ball_markers"| R["RViz2"]
+    N -->|"/diff_drive_controller/cmd_vel"| G
+    N -->|"/planned_path, /target_path<br/>/waypoint_markers, /robot_pose"| R
 ```
 
-Guide balls are not captured. They are used for visual guidance and 3D marker visualization.
+## Teknologi
 
-### 6. RViz Visualization
+| Teknologi | Kegunaan |
+|---|---|
+| ROS 2 Jazzy | Framework robot |
+| Gazebo Sim | Simulasi robot |
+| RViz2 | Visualisasi robot |
+| OpenCV | Pengolahan citra |
+| Python | Pengembangan aplikasi |
+| URDF / Xacro | Pemodelan robot |
+| YAML | Konfigurasi sistem |
+| Colcon | Build workspace |
 
-The system provides visualization of:
+## Isi repositori
 
-- Robot model and TF.
-- Robot position and odometry.
-- Planned navigation path.
-- Active waypoint target.
-- Waypoint status markers.
-- Detected 3D guide ball markers.
+```text
+.
+├── README.md             # dokumen utama
+├── robot.urdf            # model robot (URDF)
+├── vision_node.py        # node pengolahan citra: deteksi objek dan auto-capture
+├── navigation.rviz       # konfigurasi tampilan RViz2
+├── captures/             # hasil foto otomatis box biru dan hijau
+│   ├── blue_block_1792676261422.jpg
+│   └── green_block_1792676270593.jpg
+└── docs/
+    ├── Laporan_Project-1.pdf   # laporan lengkap proyek
+    └── images/                 # gambar hasil pengamatan simulasi
+```
 
----
+| Berkas | Fungsi |
+|---|---|
+| `robot.urdf` | Model fisik robot diferensial |
+| `vision_node.py` | Mengolah gambar kamera: mendeteksi box dan bola, lalu menyimpan foto box |
+| `navigation.rviz` | Pengaturan tampilan RViz2 untuk navigasi |
+| `captures/` | Bukti hasil auto-capture |
+| `docs/` | Laporan dan gambar hasil simulasi |
 
-## 🛠️ Technologies
+### Struktur workspace lengkap (untuk menjalankan simulasi)
 
-| Technology   | Purpose                 |
-| ------------ | ----------------------- |
-| ROS 2 Jazzy  | Robot Operating System  |
-| Gazebo Sim   | Robot simulation        |
-| RViz2        | Robot visualization     |
-| OpenCV       | Image processing        |
-| Python       | Application development |
-| URDF / Xacro | Robot modeling          |
-| YAML         | System configuration    |
-| Colcon       | Workspace building      |
-
----
-
-## 📂 Project Structure
+Untuk menjalankan simulasi penuh, workspace `ros2_ws2` di komputer berisi tiga paket ROS 2:
 
 ```text
 ros2_ws2/
-│
 ├── src/
-│   ├── robot_description/
-│   ├── robot_navigation/
-│   └── robot_vision/
-│
+│   ├── robot_description/   # model robot, mesh 3D, arena simulasi
+│   ├── robot_navigation/    # kontrol gerak, pemetaan waypoint, navigasi otonom
+│   └── robot_vision/        # pengolahan citra, deteksi objek, auto-capture
 ├── captures/
-│
-├── build/
-├── install/
-└── log/
+├── build/  install/  log/   # dibuat otomatis oleh colcon
 ```
 
-### Main Packages
+| Paket | Deskripsi |
+|---|---|
+| `robot_description` | Model robot, mesh 3D roda dan bodi, serta arena lintasan |
+| `robot_navigation` | Kontrol kemudi, estimasi pose, pemetaan waypoint, pelacak waypoint |
+| `robot_vision` | Pengolahan citra kamera, deteksi objek, auto-capture |
 
-| Package             | Description                                                      |
-| ------------------- | ---------------------------------------------------------------- |
-| `robot_description` | Robot model, 3D meshes, and simulation environment               |
-| `robot_navigation`  | Motion control, waypoint mapping, and autonomous navigation      |
-| `robot_vision`      | Camera image processing, object detection, and automatic capture |
-
----
-
-## ⚙️ Requirements
-
-Before running this project, make sure the following software is installed:
+## Prasyarat
 
 - Ubuntu 24.04
 - ROS 2 Jazzy
-- Gazebo Sim
+- Gazebo Sim (beserta `ros_gz`)
 - RViz2
 - OpenCV
 - Colcon
 - Teleop Twist Keyboard
 
----
-
-## 🚀 Installation
-
-### 1. Clone the Repository
+## Instalasi
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/autonomous-robot-simulation-ros2.git
-```
+# 1. Clone repositori
+git clone https://github.com/arshsb0203-debug/PROJECT_1.git
+cd PROJECT_1
 
-### 2. Navigate to the Workspace
-
-```bash
+# 2. Masuk ke workspace ROS 2 yang berisi paket robot_description,
+#    robot_navigation, dan robot_vision
 cd ~/Documents/ros2_ws2
-```
 
-Make sure the ROS 2 packages are placed inside the workspace `src` directory.
-
-### 3. Build the Workspace
-
-```bash
+# 3. Build workspace
 colcon build --symlink-install
-```
 
-### 4. Source the Environment
-
-```bash
+# 4. Muat environment (WAJIB di setiap terminal baru)
 source install/setup.bash
 ```
 
----
+> Perintah `ros2 launch` dan `ros2 run` di bawah memerlukan ketiga paket ROS 2 berada di dalam `src/` workspace.
 
-## 🎮 How to Run
+## 🎮 Cara menjalankan
 
-### A. Waypoint Mapping
+### A. Pemetaan waypoint (rekam jalur manual)
 
-Waypoint mapping allows the user to manually drive the robot and record its position.
+Butuh **tiga terminal**. Jalankan `source install/setup.bash` di masing-masing terminal.
 
-**Terminal 1 – Launch Simulation**
-
+**Terminal 1 — simulasi dan RViz**
 ```bash
-source install/setup.bash
-
 ros2 launch robot_navigation mapping.launch.py
 ```
 
-**Terminal 2 – Manual Robot Control**
-
+**Terminal 2 — kemudi manual (teleop)**
 ```bash
-source install/setup.bash
-
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args \
--p stamped:=true \
--p frame_id:=base_footprint \
--p use_sim_time:=true \
--r cmd_vel:=/diff_drive_controller/cmd_vel
+  -p stamped:=true \
+  -p frame_id:=base_footprint \
+  -p use_sim_time:=true \
+  -r cmd_vel:=/diff_drive_controller/cmd_vel
 ```
 
-**Terminal 3 – Waypoint Recorder**
-
+**Terminal 3 — perekam waypoint**
 ```bash
-source install/setup.bash
-
 ros2 run robot_navigation waypoint_mapping
 ```
 
-Waypoint controls:
+| Tombol | Fungsi |
+|---|---|
+| `q` | Rekam posisi robot saat ini (marker oranye muncul di RViz) |
+| `e` | Tandai perekaman satu putaran rute selesai |
 
-| Key | Function                      |
-| --- | ----------------------------- |
-| `q` | Record current robot position |
-| `e` | Finish waypoint recording     |
+Salin koordinat yang dihasilkan ke `robot_navigation/config/waypoints.yaml`.
 
-Save the generated waypoint coordinates into:
+### B. Navigasi otonom
 
-```text
-robot_navigation/config/waypoints.yaml
-```
-
-### B. Autonomous Navigation
-
-After recording the waypoints, launch the complete autonomous system:
+Setelah waypoint direkam, jalankan seluruh sistem dengan satu perintah:
 
 ```bash
-source install/setup.bash
-
 ros2 launch robot_navigation robot.launch.py
 ```
 
-This command launches:
+Perintah ini menjalankan simulasi Gazebo, controller roda diferensial, estimasi pose, navigasi waypoint,
+pemrosesan visi, auto-capture box, dan RViz2.
 
-- Gazebo simulation.
-- Differential drive controller.
-- Robot pose estimation.
-- Autonomous waypoint navigation.
-- Computer vision processing.
-- Automatic target block capture.
-- RViz2 visualization.
-
-### C. Lightweight Simulation
-
-To run the simulation without RViz2:
+### C. Mode ringan (tanpa RViz2)
 
 ```bash
 ros2 launch robot_navigation robot.launch.py use_rviz:=false
 ```
 
----
+## Topik ROS 2 penting
 
-## 📡 Important ROS 2 Topics
+| Topik / berkas | Deskripsi |
+|---|---|
+| `/diff_drive_controller/cmd_vel` | Perintah kecepatan robot (`TwistStamped`) |
+| `/camera/image_raw` | Gambar asli kamera |
+| `/vision/image_debug` | Visualisasi hasil deteksi (bounding box, garis target, status capture) |
+| `/vision/ball_markers` | Marker 3D bola panduan |
+| `/robot_description` | Deskripsi robot |
+| `/tf` | Transformasi koordinat |
+| `/robot_pose` | Posisi robot |
+| `/odom` | Data odometri |
+| `/planned_path` | Rute navigasi terencana |
+| `/target_path` | Jalur menuju target saat ini |
+| `/waypoint_markers` | Visualisasi status waypoint |
+| `config/waypoints.yaml` | Urutan koordinat (x, y) lintasan |
+| `config/controllers.yaml` | Konfigurasi PID dan controller roda diferensial |
+| `config/bridge.yaml` | Parameter jembatan pesan Gazebo ↔ ROS 2 |
 
-| Topic                            | Description                    |
-| -------------------------------- | ------------------------------ |
-| `/diff_drive_controller/cmd_vel` | Robot velocity commands        |
-| `/camera/image_raw`              | Raw camera image               |
-| `/vision/image_debug`            | Camera detection visualization |
-| `/vision/ball_markers`           | 3D guide ball markers          |
-| `/robot_description`             | Robot description              |
-| `/tf`                            | Coordinate transformations     |
-| `/robot_pose`                    | Robot position                 |
-| `/odom`                          | Odometry data                  |
-| `/planned_path`                  | Planned navigation route       |
-| `/target_path`                   | Current target path            |
-| `/waypoint_markers`              | Waypoint status visualization  |
+## Visualisasi RViz2
 
----
+| Tampilan | Keterangan |
+|---|---|
+| Model robot dan TF | Model 3D robot dan gerak rodanya |
+| Rute terencana (`/planned_path`) | Garis rute dari `waypoints.yaml` |
+| Target aktif (`/target_path`) | Garis lurus menuju waypoint saat ini |
+| Status waypoint (`/waypoint_markers`) | 🟢 hijau: tercapai · 🟡 kuning: target aktif · 🔵 biru: berikutnya |
+| Marker bola 3D (`/vision/ball_markers`) | Posisi 3D bola merah dan hijau |
 
-## 📸 Simulation Results
+Selain itu ada **jendela debug kamera (Robot Vision)** yang menampilkan *bounding box* box biru/hijau beserta status
+**CAPTURED**, serta *bounding box* bola merah/hijau untuk menghitung *center error*.
 
-Add your actual simulation screenshots below.
+## Hasil simulasi
 
-### Gazebo Simulation
+Hasil diamati dari rekaman video demonstrasi (± 80 detik).
 
+### Peluncuran simulasi
+Log terminal menampilkan `robot_state_publisher`, `ros_gz_bridge`, dan controller aktif, diakhiri
+*entity creation successful*. Panel kamera awalnya "No Image" karena belum ada gambar diterima.
 
+![Peluncuran awal](docs/images/01-peluncuran-simulasi.jpg)
 
-### Robot Model
+### Arena lintasan
+Arena persegi panjang berpagar dengan pasangan bola merah-hijau di sisi lintasan.
 
+![Arena Gazebo dan RViz2](docs/images/02-arena-gazebo-rviz.jpg)
+![Tampak atas arena](docs/images/03-tampak-atas-arena.jpg)
 
+### Visualisasi RViz2
+Kerangka TF robot dan penanda bola 3D di atas grid.
 
-### RViz Visualization
+![RViz2](docs/images/04-rviz-pose-dan-bola.jpg)
 
+### Robot dan box sasaran
+Robot melewati lintasan di dekat box biru dan hijau.
 
+![Box biru dan hijau](docs/images/05-box-biru-hijau.jpg)
+![Mendekati box biru](docs/images/06-robot-mendekati-box-biru.jpg)
+![Di antara box](docs/images/07-robot-antara-box.jpg)
 
-### Simulation Demo
+### Hasil auto-capture
+Foto yang tersimpan otomatis saat box terdeteksi:
 
-Add your demonstration video to the `media/` directory and provide its GitHub link here.
+| Box biru | Box hijau |
+|---|---|
+| <img src="captures/blue_block_1792676261422.jpg" width="320" alt="Hasil capture box biru"> | <img src="captures/green_block_1792676270593.jpg" width="320" alt="Hasil capture box hijau"> |
 
----
+## Dokumentasi dan video
 
-## 📖 Documentation
+- **Video demonstrasi:** [Google Drive](https://drive.google.com/file/d/153hIeLe1qzn_GxFhrbYxKoN00ZU1Fbcn/view?usp=sharing)
+- **Laporan proyek (PDF):** [`docs/Laporan_Project-1.pdf`](docs/Laporan_Project-1.pdf)
 
-For detailed installation instructions, configuration, waypoint mapping, autonomous navigation, and troubleshooting, see:
+## Pemecahan masalah
 
-[**Autonomous Robot Simulation Manual**](docs/manual_book.pdf)
+| Masalah | Solusi |
+|---|---|
+| Paket atau launch file tidak ditemukan | Jalankan `source install/setup.bash` di setiap terminal baru. |
+| Robot tidak merespons keyboard | Pastikan jendela terminal `teleop_twist_keyboard` sedang aktif (terfokus). |
+| Simulasi lambat atau lag | Matikan RViz2: `use_rviz:=false`. |
+| Foto capture tidak ditemukan | Cek folder `captures/` di root workspace. |
 
----
+##  Pengembangan lanjutan
 
-## 🔧 Troubleshooting
+- Pengenalan objek yang lebih canggih
+- Akurasi navigasi yang lebih baik
+- Dasbor pemantauan robot secara real-time
+- Integrasi dengan robot diferensial fisik
+- Penghindaran rintangan otonom yang lebih baik
+- Dokumentasi jendela debug kamera (status CAPTURED) yang lebih lengkap
 
-**1. Package not found**
-
-Make sure the workspace has been sourced:
-
-```bash
-source install/setup.bash
-```
-
-**2. Robot does not respond to keyboard commands**
-
-Make sure the terminal running `teleop_twist_keyboard` is active and focused.
-
-**3. Simulation performance is slow**
-
-Disable RViz2:
-
-```bash
-ros2 launch robot_navigation robot.launch.py use_rviz:=false
-```
-
-**4. Captured images cannot be found**
-
-Check the `captures/` directory in the workspace root.
-
----
-
-## 🎯 Future Development
-
-Potential future improvements include:
-
-- More advanced object recognition.
-- Improved navigation accuracy.
-- Real-time robot monitoring dashboard.
-- Integration with physical differential drive robots.
-- Enhanced autonomous obstacle avoidance.
-
----
-
-## 👨‍💻 Author
-
-**Your Name**
-
-Autonomous Robotics | ROS 2 | Computer Vision | Robot Simulation
-
-GitHub: [https://github.com/YOUR_USERNAME](https://github.com/YOUR_USERNAME)
 
 ---
-
-## 📄 License
-
-Add your chosen open-source license here after deciding the distribution and reuse permissions for this project.
-
----
-
-\<p align="center">
-&#x20; \<b>Autonomous Robotics Development with ROS 2 🚀\</b>
-\</p>
+<p align="center"><b>Autonomous Robotics Development with ROS 2 🚀</b></p>
