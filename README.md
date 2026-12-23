@@ -57,7 +57,7 @@ ke folder `captures/` dengan nama `blue_block_*.jpg` dan `green_block_*.jpg`. Bo
 **6. Visualisasi RViz2** — model robot dan TF, posisi dan odometri, rute terencana, target waypoint aktif,
 penanda status waypoint, dan marker 3D bola panduan.
 
-## ara kerja
+## cara kerja
 
 Robot membaca gambar dari kamera depan. Modul vision mendeteksi **bola merah/hijau** untuk menjaga robot di tengah lintasan
 dan **box biru/hijau** untuk di-capture. Modul navigasi lalu menggerakkan robot ke waypoint satu per satu.
